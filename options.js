@@ -30,7 +30,6 @@ function saveApiKey() {
 document.addEventListener('DOMContentLoaded', () => {
     const saveButton = document.getElementById('save');
 
-    // clickイベントだけで十分（キーボード操作も自動処理される）
     saveButton.addEventListener('click', saveApiKey);
 
     // 読み込み処理

@@ -1,12 +1,11 @@
 {
     "manifest_version": 3,
     "name": "Gemini Image Describer",
-    "version": "1.0.11",
-    "description": "右クリックした画像をGemini APIで解析します。",
+    "version": "1.0.12",
+    "description": "右クリックメニューまたはキーボードショートカットでGemini APIを使って画像を説明します",
     "permissions": [
         "contextMenus",
         "storage",
-        "scripting",
         "activeTab"
     ],
     "host_permissions": [
@@ -15,8 +14,23 @@
     "background": {
         "service_worker": "background.js"
     },
-    "options_ui": {
-        "page": "options.html",
-        "open_in_tab": false
-    }
+    "options_page": "options.html",
+    "commands": {
+        "describe-image": {
+            "suggested_key": {
+                "default": "Alt+Shift+G"
+            },
+            "description": "画像をGeminiで説明する"
+        }
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "<all_urls>"
+            ],
+            "js": [
+                "content.js"
+            ]
+        }
+    ]
 }

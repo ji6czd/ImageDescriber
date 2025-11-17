@@ -10,46 +10,94 @@ chrome.runtime.onInstalled.addListener(() => {
 // 2. メニュークリック時の処理
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if (info.menuItemId === "describe-image") {
+        await describeImage(info.srcUrl);
+    }
+});
 
-        // ステップA: とりあえずウィンドウを開く (ユーザーへの即時フィードバック)
-        // 以前の結果が残らないようにストレージを「読込中」で初期化
-        await chrome.storage.local.set({
-            analysisResult: { status: 'loading' }
-        });
+// 3. キーボードショートカットの処理
+chrome.commands.onCommand.addListener(async (command, tab) => {
+    console.log('Command received:', command); // デバッグ用
+    if (command === 'describe-image') {
+        console.log('Describe image command triggered'); // デバッグ用
+        const utterance = new SpeechSynthesisUtterance('解析中');
+        utterance.lang = 'ja-JP';
+        speechSynthesis.speak(utterance);
 
-        // ダイアログウィンドウを作成 (ポップアップタイプ)
-        chrome.windows.create({
-            url: "result.html",
-            type: "popup",
-            width: 400,
-            height: 500,
-            focused: true
-        });
-
-        // ステップB: 解析処理の実行
+        // コンテンツスクリプトからフォーカスされた画像のURLを取得
         try {
-            // APIキー取得
-            const { geminiApiKey } = await chrome.storage.local.get("geminiApiKey");
-            if (!geminiApiKey) throw new Error("APIキーが設定されていません。オプションから設定してください。");
-
-            // 画像取得 & APIコール
-            const base64Image = await fetchImageAsBase64(info.srcUrl);
-            const description = await callGeminiApi(geminiApiKey, base64Image);
-
-            // ステップC: 結果をストレージに保存 (ウィンドウ側がこれを検知して表示更新)
-            await chrome.storage.local.set({
-                analysisResult: { status: 'success', text: description }
-            });
-
+            const response = await chrome.tabs.sendMessage(tab.id, { action: 'getFocusedImage' });
+            if (response && response.imageUrl) {
+                await describeImage(response.imageUrl);
+            } else {
+                // エラー表示
+                const focusInfo = response?.focusedElement;
+                let errorMsg = '画像にフォーカスがありません。画像をクリックまたはTabキーでフォーカスしてから再度お試しください。\n\n';
+                if (focusInfo) {
+                    errorMsg += `現在フォーカスされている要素:\n`;
+                    errorMsg += `  タグ: <${focusInfo.tagName.toLowerCase()}>\n`;
+                    errorMsg += `  ID: ${focusInfo.id}\n`;
+                    errorMsg += `  クラス: ${focusInfo.className}\n`;
+                    if (focusInfo.type !== '(なし)') {
+                        errorMsg += `  タイプ: ${focusInfo.type}`;
+                    }
+                }
+                await chrome.storage.local.set({
+                    analysisResult: { status: 'error', error: errorMsg }
+                });
+                chrome.windows.create({
+                    url: "result.html",
+                    type: "popup",
+                    width: 400,
+                    height: 500,
+                    focused: true
+                });
+            }
         } catch (error) {
-            console.error(error);
-            // エラー情報を保存
-            await chrome.storage.local.set({
-                analysisResult: { status: 'error', error: error.message }
-            });
+            console.error('コンテンツスクリプトとの通信エラー:', error);
         }
     }
 });
+
+// 画像説明の共通処理
+async function describeImage(imageUrl) {
+    // ステップA: とりあえずウィンドウを開く (ユーザーへの即時フィードバック)
+    // 以前の結果が残らないようにストレージを「読込中」で初期化
+    await chrome.storage.local.set({
+        analysisResult: { status: 'loading' }
+    });
+
+    // ダイアログウィンドウを作成 (ポップアップタイプ)
+    chrome.windows.create({
+        url: "result.html",
+        type: "popup",
+        width: 400,
+        height: 500,
+        focused: true
+    });
+
+    // ステップB: 解析処理の実行
+    try {
+        // APIキー取得
+        const { geminiApiKey } = await chrome.storage.local.get("geminiApiKey");
+        if (!geminiApiKey) throw new Error("APIキーが設定されていません。オプションから設定してください。");
+
+        // 画像取得 & APIコール
+        const base64Image = await fetchImageAsBase64(imageUrl);
+        const description = await callGeminiApi(geminiApiKey, base64Image);
+
+        // ステップC: 結果をストレージに保存 (ウィンドウ側がこれを検知して表示更新)
+        await chrome.storage.local.set({
+            analysisResult: { status: 'success', text: description }
+        });
+
+    } catch (error) {
+        console.error(error);
+        // エラー情報を保存
+        await chrome.storage.local.set({
+            analysisResult: { status: 'error', error: error.message }
+        });
+    }
+}
 
 // --- 補助関数 (変更なし) ---
 
