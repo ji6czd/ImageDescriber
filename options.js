@@ -1,6 +1,7 @@
 // 保存処理
 function saveApiKey() {
     const apiKey = document.getElementById('apiKey').value;
+    const model = document.getElementById('model').value;
 
     // (補足) もし音声読み上げが不要、または
     // このコンテキストで動作しない場合は、
@@ -13,7 +14,7 @@ function saveApiKey() {
         console.warn("Speech synthesis failed in options UI:", e.message);
     }
 
-    chrome.storage.local.set({ geminiApiKey: apiKey }, () => {
+    chrome.storage.local.set({ geminiApiKey: apiKey, geminiModel: model }, () => {
         const status = document.getElementById('status');
         status.textContent = '保存しました！';
 
@@ -33,9 +34,15 @@ document.addEventListener('DOMContentLoaded', () => {
     saveButton.addEventListener('click', saveApiKey);
 
     // 読み込み処理
-    chrome.storage.local.get(['geminiApiKey'], (result) => {
+    chrome.storage.local.get(['geminiApiKey', 'geminiModel'], (result) => {
         if (result.geminiApiKey) {
             document.getElementById('apiKey').value = result.geminiApiKey;
+        }
+        if (result.geminiModel) {
+            document.getElementById('model').value = result.geminiModel;
+        } else {
+            // デフォルトはgemini-2.5-flash
+            document.getElementById('model').value = 'gemini-2.5-flash';
         }
     });
 });

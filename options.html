@@ -43,6 +43,14 @@
     <h3>Gemini API Key設定</h3>
     <p>Google AI StudioのAPIキーを入力してください。</p>
     <input type="password" id="apiKey" placeholder="Enter your API Key">
+
+    <h3 style="margin-top: 20px;">モデル選択</h3>
+    <select id="model" style="width: 100%; padding: 8px; margin-bottom: 10px;">
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+        <option value="gemini-3-pro-preview">gemini-3-pro-preview</option>
+    </select>
+
     <button type="button" id="save">保存</button>
     <div id="status"></div>
     <script src="options.js"></script>

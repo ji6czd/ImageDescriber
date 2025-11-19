@@ -77,13 +77,14 @@ async function describeImage(imageUrl) {
 
     // ステップB: 解析処理の実行
     try {
-        // APIキー取得
-        const { geminiApiKey } = await chrome.storage.local.get("geminiApiKey");
+        // APIキーとモデル取得
+        const { geminiApiKey, geminiModel } = await chrome.storage.local.get(["geminiApiKey", "geminiModel"]);
         if (!geminiApiKey) throw new Error("APIキーが設定されていません。オプションから設定してください。");
+        const model = geminiModel || 'gemini-2.5-flash'; // デフォルトはgemini-2.5-flash
 
         // 画像取得 & APIコール
         const base64Image = await fetchImageAsBase64(imageUrl);
-        const description = await callGeminiApi(geminiApiKey, base64Image);
+        const description = await callGeminiApi(geminiApiKey, base64Image, model);
 
         // ステップC: 結果をストレージに保存 (ウィンドウ側がこれを検知して表示更新)
         await chrome.storage.local.set({
@@ -98,8 +99,6 @@ async function describeImage(imageUrl) {
         });
     }
 }
-
-// --- 補助関数 (変更なし) ---
 
 async function fetchImageAsBase64(url) {
     try {
@@ -117,8 +116,8 @@ async function fetchImageAsBase64(url) {
     }
 }
 
-async function callGeminiApi(apiKey, base64Image) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+async function callGeminiApi(apiKey, base64Image, model) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const payload = {
         contents: [{
             parts: [

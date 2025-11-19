@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Gemini Image Describer",
-    "version": "1.0.12",
+    "version": "1.0.17",
     "description": "右クリックメニューまたはキーボードショートカットでGemini APIを使って画像を説明します",
     "permissions": [
         "contextMenus",
